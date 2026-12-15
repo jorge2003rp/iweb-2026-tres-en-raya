@@ -2,3 +2,13 @@
 .my-header {
   margin: 16px 0;
 }
+
+/* Casilla libre: el cursor invita a pulsar */
+.clicable {
+  cursor: pointer;
+}
+
+/* Casilla ocupada: el cursor indica que no se puede pulsar */
+.noClicable {
+  cursor: not-allowed;
+}

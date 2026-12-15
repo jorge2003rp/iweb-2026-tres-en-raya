@@ -7,14 +7,24 @@ const squareStyle = {
 
 // Componente de presentación: pinta una casilla y avisa a su padre al hacer clic
 function Square(props) {
-  // Al hacer clic, llamamos a la función que nos pasó Board,
-  // diciéndole en qué fila y columna estamos
+  // La casilla está libre mientras siga teniendo el guion
+  const isFree = props.value === "-";
+
   function squareClick() {
-    props.boardClick(props.rowIndex, props.columnIndex);
+    if (isFree) {
+      // Solo avisamos al padre si la casilla está libre
+      props.boardClick(props.rowIndex, props.columnIndex);
+    } else {
+      console.log("Casilla ocupada: no se puede jugar ahí");
+    }
   }
 
   return (
-    <button style={squareStyle} onClick={squareClick}>
+    <button
+      className={isFree ? "clicable" : "noClicable"}
+      style={squareStyle}
+      onClick={squareClick}
+    >
       {props.value}
     </button>
   );

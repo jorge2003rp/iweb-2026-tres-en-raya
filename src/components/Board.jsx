@@ -8,6 +8,7 @@ function Board(props) {
     const squares = row.map((value, columnIndex) => (
       // key: identificador único dentro de la lista.
       // boardClick: la función de App que Square llamará al hacer clic.
+      // gameOver: si la partida ha terminado, las casillas dejan de ser pulsables.
       // rowIndex y columnIndex: para que App sepa qué casilla se pulsó.
       <Square
         key={rowIndex + "-" + columnIndex}
@@ -15,6 +16,7 @@ function Board(props) {
         rowIndex={rowIndex}
         columnIndex={columnIndex}
         boardClick={props.appClick}
+        gameOver={props.gameOver}
       />
     ));
     // Cada fila también necesita su propia key

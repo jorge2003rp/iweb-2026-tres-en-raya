@@ -7,15 +7,15 @@ const squareStyle = {
 
 // Componente de presentación: pinta una casilla y avisa a su padre al hacer clic
 function Square(props) {
-  // La casilla está libre mientras siga teniendo el guion
-  const isFree = props.value === "-";
+  // La casilla se puede pulsar si sigue vacía (tiene el guion) y la partida no ha terminado
+  const isFree = props.value === "-" && !props.gameOver;
 
   function squareClick() {
     if (isFree) {
       // Solo avisamos al padre si la casilla está libre
       props.boardClick(props.rowIndex, props.columnIndex);
     } else {
-      console.log("Casilla ocupada: no se puede jugar ahí");
+      console.log("No se puede jugar ahí: casilla ocupada o partida terminada");
     }
   }
 

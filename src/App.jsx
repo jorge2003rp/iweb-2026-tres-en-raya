@@ -18,6 +18,36 @@ const INITIAL_VALUES = [
   ["-", "-", "-"],
 ];
 
+// Las 8 líneas con las que se puede ganar. Cada línea son 3 casillas [fila, columna]:
+// 3 filas, 3 columnas y 2 diagonales
+const WINNING_LINES = [
+  [[0, 0], [0, 1], [0, 2]],
+  [[1, 0], [1, 1], [1, 2]],
+  [[2, 0], [2, 1], [2, 2]],
+  [[0, 0], [1, 0], [2, 0]],
+  [[0, 1], [1, 1], [2, 1]],
+  [[0, 2], [1, 2], [2, 2]],
+  [[0, 0], [1, 1], [2, 2]],
+  [[0, 2], [1, 1], [2, 0]],
+];
+
+// Devuelve "X" u "O" si alguien ha completado una línea, o null si nadie ha ganado
+function calculateWinner(values) {
+  for (const line of WINNING_LINES) {
+    const [a, b, c] = line;
+    const first = values[a[0]][a[1]];
+    // Hay ganador si la primera casilla no está vacía y las tres son iguales
+    if (
+      first !== "-" &&
+      first === values[b[0]][b[1]] &&
+      first === values[c[0]][c[1]]
+    ) {
+      return first;
+    }
+  }
+  return null;
+}
+
 function App() {
   // ESTADO 1: a quién le toca jugar. Empiezan las X
   const [turn, setTurn] = useState(PLAYER_X);
@@ -54,9 +84,29 @@ function App() {
     fetchData();
   }, []);
 
+  // DATOS DERIVADOS: no son estado nuevo, se calculan a partir de values
+  // en cada render (así nunca pueden quedar desincronizados)
+  const winner = calculateWinner(values);
+  // Empate: no hay ganador y no queda ninguna casilla vacía
+  const isDraw = winner === null && !values.flat().includes("-");
+  const gameOver = winner !== null || isDraw;
+
+  // Mensaje de la cabecera según cómo vaya la partida
+  let message = "Turn of " + turn;
+  if (winner !== null) {
+    message = (winner === "X" ? PLAYER_X : PLAYER_O) + " wins!";
+  } else if (isDraw) {
+    message = "Draw: the board is full";
+  }
+
   // Se llama cuando alguien hace clic en una casilla (flujo de eventos hacia arriba).
   // Recibe la fila y la columna de la casilla pulsada.
   function appClick(rowIndex, columnIndex) {
+    // Si la partida ya ha terminado, ignoramos los clics
+    if (gameOver) {
+      return;
+    }
+
     // 1) Copia del tablero: el estado no se modifica directamente
     const valuesCopy = JSON.parse(JSON.stringify(values));
 
@@ -88,8 +138,8 @@ function App() {
   return (
     <div>
       <h2>TicTacToe</h2>
-      <Header turn={turn} />
-      <Board values={values} appClick={appClick} />
+      <Header message={message} />
+      <Board values={values} appClick={appClick} gameOver={gameOver} />
       <h3>Número de movimientos: {moves}</h3>
       <Reset resetClick={resetClick} />
     </div>

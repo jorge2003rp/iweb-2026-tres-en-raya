@@ -9,7 +9,7 @@
 
 **Cómo se entrega:** un commit por paso (`Paso1` a `Paso7`). Estas notas son mi material de consulta para el examen.
 
-**Nota de transparencia:** el código de los Pasos 2 a 7 lo ha generado Claude siguiendo los vídeos y las diapositivas, con comentarios para poder explicarlo. El Paso 1 es el proyecto base de Vite.
+**Nota de transparencia:** el código de los Pasos 2 a 8 lo ha generado Claude siguiendo los vídeos y las diapositivas, con comentarios para poder explicarlo. El Paso 1 es el proyecto base de Vite.
 
 ---
 
@@ -24,6 +24,7 @@
 | 5 | Paso 5 (10:50) | Casilla ocupada no clicable, clase `clicable`, contador `moves`, botón `Reset` | 20-21 |
 | 6 | Paso 6 (8:10) | `fetch` dentro de `useEffect` y estado `loading` | 22 |
 | 7 | Paso 7 (8:26) | React Bootstrap: `Button` y `Card` | 23-24 |
+| 8 (extra) | no sale en los vídeos | Detectar ganador y empate (idea que deja el profesor al final del Paso 6) | — |
 
 Las diapos 25-26 (Router) no aparecen en los 7 vídeos.
 
@@ -92,6 +93,7 @@ Ventaja de alojar el estado en un único sitio: si hay que traerlo con `fetch` o
 4. ¿Qué diferencia hay entre arrancar con `yarn run dev` (Vite) y `npm start` (create-react-app) de los vídeos?
 
 *(Respuestas y aciertos: se completan al revisar el paso.)*
+9. Porque se pueden calcular siempre a partir de `values`; guardarlos como estado duplicaría información y podría quedar desincronizada (por ejemplo, al cargar una partida del servidor o al hacer Reset).
 
 **Para el examen:** árbol de componentes, pregunta clave del estado, tabla presentación/contenedor.
 
@@ -187,6 +189,26 @@ Ventaja de alojar el estado en un único sitio: si hay que traerlo con `fetch` o
 
 ---
 
+## Paso 8 (extra). Ganador y empate
+
+**No aparece en los vídeos:** al final del Paso 6 el profesor deja como idea «comprobar si alguien gana» (en horizontales, verticales y diagonales). Es un paso extra mío.
+
+![Partida ganada por las X](img/captura-ganador.png)
+
+- **Las 8 líneas ganadoras** se guardan en una constante `WINNING_LINES`: 3 filas, 3 columnas y 2 diagonales, cada una con tres casillas `[fila, columna]`.
+- **`calculateWinner(values)`** recorre las líneas y devuelve `"X"` u `"O"` si las tres casillas de una línea son iguales y no son `-`; si ninguna línea lo cumple devuelve `null`.
+- **Datos derivados, no estado nuevo:** `winner`, `isDraw` y `gameOver` se calculan en cada render a partir de `values`. Así nunca pueden quedar desincronizados con el tablero y no hace falta otro `useState`.
+  - Empate: no hay ganador y no queda ningún `-` (`!values.flat().includes("-")`).
+- **Mensaje:** `App` calcula el texto («Turn of …», «… wins!» o «Draw: the board is full») y se lo pasa a `Header` como prop `message` (antes recibía `turn`). `Header` sigue siendo de presentación.
+- **Bloquear la partida terminada:** `appClick` empieza con `if (gameOver) return;`. Además `Board` pasa `gameOver` a cada `Square`, que deja de ser pulsable (`isFree` incluye `!props.gameOver`) y muestra el cursor de no permitido.
+- **Reset** sigue funcionando sin cambios: vuelve a poner el estado inicial y, al recalcularse los datos derivados, desaparece el mensaje de fin.
+
+**Comprobado en el navegador:** gana X en fila, columna y diagonal inversa; gana O en diagonal; empate con 9 movimientos; los clics tras el final no cambian nada; una partida guardada en curso carga como antes.
+
+**Commit:** `Paso8-ganador-y-empate`
+
+---
+
 ## Resumen de commits
 
 | Commit | Qué añade |
@@ -198,10 +220,13 @@ Ventaja de alojar el estado en un único sitio: si hay que traerlo con `fetch` o
 | `Paso5-casilla-ocupada-contador-y-reset` | casilla ocupada, clase, `moves`, `Reset` |
 | `Paso6-fetch-useEffect-y-loading` | `fetch`, `useEffect`, `loading` |
 | `Paso7-React-Bootstrap-Button-y-Card` | `Button` y `Card` de Bootstrap |
+| `Paso8-ganador-y-empate` | `calculateWinner`, mensaje de fin, casillas bloqueadas |
 
 ---
 
 ## Código final (para consultar en el examen)
+
+(Versión del Paso 8; `main.jsx` y `Reset.jsx` son los del Paso 7.)
 
 ### `src/App.jsx`
 ```jsx
@@ -224,6 +249,36 @@ const INITIAL_VALUES = [
   ["-", "-", "-"],
   ["-", "-", "-"],
 ];
+
+// Las 8 líneas con las que se puede ganar. Cada línea son 3 casillas [fila, columna]:
+// 3 filas, 3 columnas y 2 diagonales
+const WINNING_LINES = [
+  [[0, 0], [0, 1], [0, 2]],
+  [[1, 0], [1, 1], [1, 2]],
+  [[2, 0], [2, 1], [2, 2]],
+  [[0, 0], [1, 0], [2, 0]],
+  [[0, 1], [1, 1], [2, 1]],
+  [[0, 2], [1, 2], [2, 2]],
+  [[0, 0], [1, 1], [2, 2]],
+  [[0, 2], [1, 1], [2, 0]],
+];
+
+// Devuelve "X" u "O" si alguien ha completado una línea, o null si nadie ha ganado
+function calculateWinner(values) {
+  for (const line of WINNING_LINES) {
+    const [a, b, c] = line;
+    const first = values[a[0]][a[1]];
+    // Hay ganador si la primera casilla no está vacía y las tres son iguales
+    if (
+      first !== "-" &&
+      first === values[b[0]][b[1]] &&
+      first === values[c[0]][c[1]]
+    ) {
+      return first;
+    }
+  }
+  return null;
+}
 
 function App() {
   // ESTADO 1: a quién le toca jugar. Empiezan las X
@@ -261,9 +316,29 @@ function App() {
     fetchData();
   }, []);
 
+  // DATOS DERIVADOS: no son estado nuevo, se calculan a partir de values
+  // en cada render (así nunca pueden quedar desincronizados)
+  const winner = calculateWinner(values);
+  // Empate: no hay ganador y no queda ninguna casilla vacía
+  const isDraw = winner === null && !values.flat().includes("-");
+  const gameOver = winner !== null || isDraw;
+
+  // Mensaje de la cabecera según cómo vaya la partida
+  let message = "Turn of " + turn;
+  if (winner !== null) {
+    message = (winner === "X" ? PLAYER_X : PLAYER_O) + " wins!";
+  } else if (isDraw) {
+    message = "Draw: the board is full";
+  }
+
   // Se llama cuando alguien hace clic en una casilla (flujo de eventos hacia arriba).
   // Recibe la fila y la columna de la casilla pulsada.
   function appClick(rowIndex, columnIndex) {
+    // Si la partida ya ha terminado, ignoramos los clics
+    if (gameOver) {
+      return;
+    }
+
     // 1) Copia del tablero: el estado no se modifica directamente
     const valuesCopy = JSON.parse(JSON.stringify(values));
 
@@ -295,8 +370,8 @@ function App() {
   return (
     <div>
       <h2>TicTacToe</h2>
-      <Header turn={turn} />
-      <Board values={values} appClick={appClick} />
+      <Header message={message} />
+      <Board values={values} appClick={appClick} gameOver={gameOver} />
       <h3>Número de movimientos: {moves}</h3>
       <Reset resetClick={resetClick} />
     </div>
@@ -310,13 +385,14 @@ export default App;
 ```jsx
 import Card from "react-bootstrap/Card";
 
-// Componente de presentación: pinta el turno dentro de una tarjeta (Card) de
-// React Bootstrap. className="text-center" centra el texto y el style centra la tarjeta.
+// Componente de presentación: pinta el mensaje que le manda App dentro de una tarjeta
+// (Card) de React Bootstrap. className="text-center" centra el texto y el style
+// centra la tarjeta. El mensaje puede ser el turno, el ganador o el empate.
 function Header(props) {
   return (
     <Card className="text-center" style={{ width: "18rem", margin: "10px auto" }}>
       <Card.Body>
-        <Card.Title className="my-header">Turn of {props.turn}</Card.Title>
+        <Card.Title className="my-header">{props.message}</Card.Title>
       </Card.Body>
     </Card>
   );
@@ -337,6 +413,7 @@ function Board(props) {
     const squares = row.map((value, columnIndex) => (
       // key: identificador único dentro de la lista.
       // boardClick: la función de App que Square llamará al hacer clic.
+      // gameOver: si la partida ha terminado, las casillas dejan de ser pulsables.
       // rowIndex y columnIndex: para que App sepa qué casilla se pulsó.
       <Square
         key={rowIndex + "-" + columnIndex}
@@ -344,6 +421,7 @@ function Board(props) {
         rowIndex={rowIndex}
         columnIndex={columnIndex}
         boardClick={props.appClick}
+        gameOver={props.gameOver}
       />
     ));
     // Cada fila también necesita su propia key
@@ -367,15 +445,15 @@ const squareStyle = {
 
 // Componente de presentación: pinta una casilla y avisa a su padre al hacer clic
 function Square(props) {
-  // La casilla está libre mientras siga teniendo el guion
-  const isFree = props.value === "-";
+  // La casilla se puede pulsar si sigue vacía (tiene el guion) y la partida no ha terminado
+  const isFree = props.value === "-" && !props.gameOver;
 
   function squareClick() {
     if (isFree) {
       // Solo avisamos al padre si la casilla está libre
       props.boardClick(props.rowIndex, props.columnIndex);
     } else {
-      console.log("Casilla ocupada: no se puede jugar ahí");
+      console.log("No se puede jugar ahí: casilla ocupada o partida terminada");
     }
   }
 
@@ -446,7 +524,7 @@ createRoot(document.getElementById('root')).render(
 
 ---
 
-## Checkpoints de los Pasos 2 a 7
+## Checkpoints de los Pasos 2 a 8
 
 1. (Paso 2) ¿Qué devuelve `useState` y por qué se cambia el estado con el *setter* y no asignando la variable?
 2. (Paso 2) ¿Para qué sirven los dos `map` anidados en `Board`?
@@ -456,6 +534,7 @@ createRoot(document.getElementById('root')).render(
 6. (Paso 5) ¿Por qué el contador usa `setMoves((previousMoves) => previousMoves + 1)`?
 7. (Paso 6) ¿Por qué el `fetch` va dentro de `useEffect` con `[]` y para qué sirve `loading`?
 8. (Paso 7) ¿Qué diferencia hay entre `<button>` y `<Button>` en el JSX?
+9. (Paso 8) ¿Por qué `winner` y `gameOver` no son estado (`useState`) sino variables calculadas?
 
 ### Soluciones
 
@@ -467,5 +546,6 @@ createRoot(document.getElementById('root')).render(
 6. Porque el nuevo valor depende del anterior; la función recibe siempre el valor más reciente.
 7. Para que la app se pinte sin esperar al servidor y se pida solo una vez al cargar. `loading` evita enseñar el tablero vacío mientras llega la respuesta.
 8. `<button>` (minúscula) es la etiqueta HTML; `<Button>` es el componente de React Bootstrap importado de la librería, que añade estilos y props como `variant`.
+9. Porque se pueden calcular siempre a partir de `values`; guardarlos como estado duplicaría información y podría quedar desincronizada (por ejemplo, al cargar una partida del servidor o al hacer Reset).
 
-**Para el examen:** flujo de datos y eventos (esquema del Paso 4), estado inmutable, `useEffect` con `[]`, `key` en listas.
+**Para el examen:** flujo de datos y eventos (esquema del Paso 4), estado inmutable, `useEffect` con `[]`, `key` en listas, datos derivados frente a estado.

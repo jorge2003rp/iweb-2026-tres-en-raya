@@ -1,7 +1,7 @@
 import { useState } from "react";
 import "./App.css";
-import Header from "./Header";
-import Board from "./Board";
+import Header from "./components/Header";
+import Board from "./components/Board";
 
 // Textos de cada jugador (los usamos como valor del turno)
 const PLAYER_X = "Player 1 - Xs";

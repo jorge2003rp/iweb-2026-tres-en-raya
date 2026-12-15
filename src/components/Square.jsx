@@ -5,9 +5,19 @@ const squareStyle = {
   fontSize: "32px",
 };
 
-// Componente de presentación: pinta una casilla con el valor que recibe
+// Componente de presentación: pinta una casilla y avisa a su padre al hacer clic
 function Square(props) {
-  return <button style={squareStyle}>{props.value}</button>;
+  // Al hacer clic, llamamos a la función que nos pasó Board,
+  // diciéndole en qué fila y columna estamos
+  function squareClick() {
+    props.boardClick(props.rowIndex, props.columnIndex);
+  }
+
+  return (
+    <button style={squareStyle} onClick={squareClick}>
+      {props.value}
+    </button>
+  );
 }
 
 export default Square;

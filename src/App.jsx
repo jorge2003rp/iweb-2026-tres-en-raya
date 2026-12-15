@@ -19,13 +19,28 @@ function App() {
     ["-", "-", "-"],
   ]);
 
+  // Se llama cuando alguien hace clic en una casilla (flujo de eventos hacia arriba).
+  // Recibe la fila y la columna de la casilla pulsada.
+  function appClick(rowIndex, columnIndex) {
+    // 1) Copia del tablero: el estado no se modifica directamente
+    const valuesCopy = JSON.parse(JSON.stringify(values));
+
+    // 2) Qué hay que escribir: X si le toca al jugador 1, O si no
+    const newMovement = turn === PLAYER_X ? "X" : "O";
+    valuesCopy[rowIndex][columnIndex] = newMovement;
+
+    // 3) Actualizamos el estado con los setters para que React repinte
+    setValues(valuesCopy);
+    setTurn(turn === PLAYER_X ? PLAYER_O : PLAYER_X);
+  }
+
   // App es el componente contenedor: guarda el estado y se lo pasa
   // a sus hijos (que solo pintan) mediante props
   return (
     <div>
       <h2>TicTacToe</h2>
       <Header turn={turn} />
-      <Board values={values} />
+      <Board values={values} appClick={appClick} />
     </div>
   );
 }

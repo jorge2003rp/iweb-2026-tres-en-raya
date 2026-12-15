@@ -6,9 +6,16 @@ function Board(props) {
   const rows = props.values.map((row, rowIndex) => {
     // Segundo map: recorre las 3 casillas de cada fila
     const squares = row.map((value, columnIndex) => (
-      // key: identificador único dentro de la lista, para que React
-      // sepa qué elemento es cuál (combinamos fila y columna)
-      <Square key={rowIndex + "-" + columnIndex} value={value} />
+      // key: identificador único dentro de la lista.
+      // boardClick: la función de App que Square llamará al hacer clic.
+      // rowIndex y columnIndex: para que App sepa qué casilla se pulsó.
+      <Square
+        key={rowIndex + "-" + columnIndex}
+        value={value}
+        rowIndex={rowIndex}
+        columnIndex={columnIndex}
+        boardClick={props.appClick}
+      />
     ));
     // Cada fila también necesita su propia key
     return <div key={"row-" + rowIndex}>{squares}</div>;
